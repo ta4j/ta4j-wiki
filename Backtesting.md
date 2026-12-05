@@ -74,6 +74,7 @@ Current execution-model choices are:
 - `TradeOnCurrentCloseModel` - signal and fill on the current bar close.
 - `SlippageExecutionModel` - applies directional slippage to either next-open or current-close fills.
 - `StopLimitExecutionModel` - models pending stop-limit orders, partial fills, expiries, and rejected-order metadata.
+- `ExitOnRunEndModel` - wraps another model, e.g. `new ExitOnRunEndModel(new TradeOnNextOpenModel())`, and closes any position still open at the last bar's close, charging exit costs. Walk-forward folds always use it.
 
 Execution models can do per-bar work before signals through `TradeExecutionModel.onBar(...)` and clean up at the end of the run through `onRunEnd(...)`. That matters for pending-order models such as `StopLimitExecutionModel`; immediate-fill models leave those hooks as no-ops.
 
@@ -212,8 +213,9 @@ Useful companions:
 - `SortinoRatioCriterion`
 - `CalmarRatioCriterion`
 - `OmegaRatioCriterion`
+- `ProcessCapabilityCriterion`
 
-For open exposure, prefer `getCurrentPosition()` as the canonical net-open view and `getOpenPositions()` when you want one snapshot per remaining lot. `getNetOpenPosition()` remains available only as a compatibility alias.
+For open exposure, prefer `getCurrentPosition()` as the canonical net-open view and `getOpenPositions()` when you want one snapshot per remaining lot. `getNetOpenPosition()` remains available only as a compatibility alias. On a record with explicit start or end indexes, criteria count only positions entered and exited inside that range (`getContainedPositions(series)`).
 
 Risk-adjusted criteria can be configured for sampling frequency, annualization, equity-curve mode, and open-position handling. Use `SharpeRatioCriterion` and `SortinoRatioCriterion` when you need return distributions with risk-free-rate handling; use `CalmarRatioCriterion` when maximum drawdown is the denominator; use `OmegaRatioCriterion` when you want upside-vs-downside return mass around a configurable threshold.
 
@@ -258,6 +260,8 @@ BacktestExecutor.BacktestAndWalkForwardResult result = new BacktestExecutor(seri
 BacktestExecutionResult standardRun = result.backtest();
 StrategyWalkForwardExecutionResult walkForward = result.walkForward();
 ```
+
+For budget-exact parameter search, `ParameterResearch` runs grid, genetic, or particle-swarm plans (`SearchPlan.grid(...)`, `SearchPlan.genetic(...)`, `SearchPlan.particleSwarm(...)`); see [Correlation, Lead-Lag & Event Dependence](Correlation-Lead-Lag-Event-Analysis.md) and `RelationshipObjectiveSearchExample`.
 
 For fixed study geometry, construct `WalkForwardConfig` directly with your chosen train/test, purge, embargo, holdout, horizon, top-K, and seed values, then keep that configuration unchanged across candidate comparisons. For large-scale performance tuning, use [`BacktestPerformanceTuningHarness`](https://github.com/ta4j/ta4j/blob/master/ta4j-examples/src/main/java/ta4jexamples/backtesting/BacktestPerformanceTuningHarness.java), which sits on top of `BacktestExecutor`.
 
