@@ -188,10 +188,14 @@ For an overview of indicator categories and composition patterns, see [Technical
 | `org.ta4j.core.indicators` | **DPOIndicator** | Detrended Price Oscillator. |
 | `org.ta4j.core.indicators` | **DistanceFromMAIndicator** | Distance of price from a moving average. |
 | `org.ta4j.core.indicators` | **KalmanFilterIndicator** | Kalman filter on price (smoothing/estimation). |
+| `org.ta4j.core.indicators` | **CorrentropyKalmanFilterIndicator** | Robust same-index smoothing that downweights or rejects outlier measurements; not a forward forecast. |
+| `org.ta4j.core.indicators` | **CorrentropyKalmanWeightIndicator** | Filter-owned measurement weight in `[0, 1]`; zero means rejection, and unavailable estimates report `NaN`. The weight is not a confidence probability. |
 | `org.ta4j.core.indicators` | **RWIHighIndicator** | RWI high (range expansion). |
 | `org.ta4j.core.indicators` | **RWILowIndicator** | RWI low. |
 | `org.ta4j.core.indicators` | **MassIndexIndicator** | Mass Index (range expansion for reversals). |
 | `org.ta4j.core.indicators` | **ParabolicSarIndicator** | Parabolic SAR (trailing stop / trend). |
+
+Obtain the correntropy weight through `filter.measurementWeight()` and the residual (`source - estimate`) through `filter.residual()`. Both views share the filter's state and warm-up. See [Technical Indicators](Technical-indicators.md) for noise-variance units, bandwidth, and failure/recovery behavior.
 
 **Short usage**  
 - **What it is:** Oscillators and momentum measures (RSI, Stochastic, MACD, ROC, CCI, etc.) from price and optionally volume.  
@@ -634,7 +638,7 @@ These types live in `org.ta4j.core.indicators` and its subpackages and are part 
 | FQN | Class | Description (from codebase) |
 |-----|-------|-----------------------------|
 | `org.ta4j.core.indicators` | **AbstractIndicator** | Base class for indicators that stores the backing `BarSeries`. |
-| `org.ta4j.core.indicators` | **CachedIndicator** | Base class for cached indicators; caches calculated values except the latest bar. |
+| `org.ta4j.core.indicators` | **CachedIndicator** | Base class for cached indicators; caches calculated values, including the latest bar with mutation detection. |
 | `org.ta4j.core.indicators` | **RecursiveCachedIndicator** | Cached base class for recursive indicators with iterative warmup support. |
 | `org.ta4j.core.indicators` | **AbstractRecentSwingIndicator** | Base class for recent-swing indicators that expose the latest confirmed swing level. |
 | `org.ta4j.core.indicators.averages` | **AbstractEMAIndicator** | Base class for EMA-family implementations. |

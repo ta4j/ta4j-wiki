@@ -11,7 +11,17 @@ Each `Bar` represents the market action during a time window and captures:
 - **Time period** (`Duration`)
 - **Begin and end timestamps** (stored as `Instant` since 0.18)
 
-Bars are immutable once added to a series (except for the latest bar which may be updated in-place while a period is in progress).
+### Mutating retained bars
+
+A bar retained by a series must publish its mutations to the retaining series, or must not be mutated after a newer bar is appended.
+
+`BaseBar` and `BaseRealtimeBar` publish their supported mutations when retained by `BaseBarSeries` or `ConcurrentBarSeries`. This includes changes to a historical bar that is still retained, so these built-in bars can be updated after a newer bar is appended.
+
+For concurrent readers, publication is not the same as an atomic bar update. Directly calling `bar.addPrice(...)` on a retained bar can change its fields before `ConcurrentBarSeries` publishes the new revision. Use the series' `addPrice(...)` or `addTrade(...)` for the latest bar, or `replaceBar(index, correctedBar)` for an older bar, when bar values and revisions must change together.
+
+A custom `Bar` that does not publish mutations may be updated while it is the terminal (latest) bar. Once a newer bar is appended, leave that custom bar unchanged. `CachedIndicator` fingerprints non-publishing bars only while they are terminal; its former-terminal promotion recheck does not keep watching historical bars. A later unannounced mutation can therefore leave cached indicator values stale.
+
+See the `Bar` and `BarSeries.addBar` Javadoc for the API contract, and [indicator cache policies](Technical-indicators.md#moving-series-cache-policies) for cache behavior. Individual indicators may provide stronger mutation detection; this general contract does not remove those guarantees.
 
 ## Building series for backtesting
 
@@ -97,9 +107,40 @@ Best practices:
 - **Set maximum bar count** via `setMaximumBarCount(int)` to cap memory usage. This turns the series into a moving window—be careful not to reference bars older than `getBeginIndex()`.
 - **Threading** – For single-threaded scenarios, `BaseBarSeries` is sufficient. For concurrent read/write access, use `ConcurrentBarSeries` (see below).
 
+### Moving series and continued indicator state
+
+**Released in 0.27.0:** a continuously evaluated EMA-family indicator can carry already-consumed history across raw-bar eviction. A fresh instance on the same pruned series instead seeds from retained inputs. The [cache-policy guide](Technical-indicators.md#moving-series-cache-policies) owns the precise window requirements, mutation handling, explicit-reset exceptions and version boundary.
+
+This example uses the prices, period and capacity from the core EMA continuation regression. Imports: `java.time.Duration`, `java.time.Instant`, `org.ta4j.core.BarSeries`, `org.ta4j.core.BaseBarSeriesBuilder`, `org.ta4j.core.indicators.averages.EMAIndicator`, `org.ta4j.core.indicators.helpers.ClosePriceIndicator`.
+
+```java
+BarSeries moving = new BaseBarSeriesBuilder().build();
+moving.setMaximumBarCount(4);
+EMAIndicator continued = new EMAIndicator(new ClosePriceIndicator(moving), 3);
+double[] closes = { 10, 13, 9, 15, 11, 17, 12, 19, 14, 21, 13, 18 };
+Instant start = Instant.parse("2026-01-01T00:00:00Z");
+for (int i = 0; i < closes.length; i++) {
+    moving.addBar(moving.barBuilder()
+            .timePeriod(Duration.ofMinutes(1))
+            .endTime(start.plusSeconds(60L * (i + 1)))
+            .openPrice(closes[i]).highPrice(closes[i]).lowPrice(closes[i])
+            .closePrice(closes[i]).volume(1).build());
+    continued.getValue(moving.getEndIndex()); // consume every append, including warm-up
+}
+// Retained absolute indexes are 8..11; continued matches an unbounded replay.
+
+EMAIndicator fresh = new EMAIndicator(new ClosePriceIndicator(moving), 3);
+fresh.getValue(10); // NaN: this instance is still warming up from retained index 8
+fresh.getValue(11); // 18: first usable seed; not the continued full-history EMA
+```
+
+Keep the established instance if continuation is intended. A missed interval that loses required history, explicit source resets or historical revisions can require reseeding; merely constructing a new indicator does not restore the old chain. Choose capacity for the whole source graph, not only the outer EMA period.
+
+Removed indexes are not historical-data access: some APIs map them to the retained head rather than throw or return `NaN`. Always restrict raw-bar reads to `getBeginIndex()..getEndIndex()`. State computed earlier from past bars does not authorize reading evicted bars or bars after the evaluation index.
+
 ## Concurrent bar series for multi-threaded scenarios
 
-Since 0.22.2, `ConcurrentBarSeries` provides thread-safe access for scenarios where multiple threads need to read from or write to a bar series simultaneously. This is essential for live trading systems where one thread ingests market data while another thread evaluates strategies.
+Since 0.22.2, `ConcurrentBarSeries` has supported concurrent bar-series reads and writes, including live ingestion alongside strategy evaluation. It locks individual series operations; it does **not** make an entire strategy evaluation an atomic snapshot.
 
 ### Creating a concurrent series
 
@@ -195,43 +236,15 @@ if (bar.hasLiquidityData()) {
 
 Note: Side and liquidity data are optional—exchanges may not provide this information for every trade. When unavailable, the corresponding getters return zero values.
 
-### Thread safety guarantees
+### Thread safety and read consistency
 
-`ConcurrentBarSeries` uses `ReentrantReadWriteLock` to provide:
-- **Multiple concurrent readers**: Read operations (getters, indicator evaluation) can proceed in parallel
-- **Exclusive writers**: Write operations (bar ingestion, modifications) are serialized
-- **Safe access patterns**: Read operations are lock-protected, and `getBarData()` returns an immutable snapshot (`List.copyOf(...)`)
+`ConcurrentBarSeries` uses a `ReentrantReadWriteLock`: multiple readers can access the series together, while series-managed writes are exclusive. But separate getter calls are **not** one transaction. A writer can append or correct a bar between `getEndIndex()` and a later `getBar()` or indicator read. The strategy can therefore observe inputs from different moments of the feed.
 
-Example concurrent usage:
+`getBarData()` returns an unmodifiable snapshot of the **list structure**, not copies of the bars. Its `Bar` objects can still change. Keeping that list does not freeze its OHLCV values.
 
-```java
-// Thread 1: Ingest trades from WebSocket
-executorService.submit(() -> {
-    while (running) {
-        Trade trade = websocket.receiveTrade();
-        concurrentSeries.ingestTrade(trade.getTime(), trade.getVolume(), trade.getPrice());
-    }
-});
+For one consistent set of raw bar values, indexes, and revisions, use `withReadLock(...)` for a short read and copy the values you need before releasing the lock. This works when writers use the series APIs, not when other threads mutate a retained `Bar` directly. **Do not evaluate indicators, strategies, or callbacks inside `withReadLock`:** indicator caches take their own locks, which can deadlock against a waiting series writer.
 
-// Thread 2: Evaluate strategy
-executorService.submit(() -> {
-    while (running) {
-        int endIndex = concurrentSeries.getEndIndex();
-        if (strategy.shouldEnter(endIndex, tradingRecord)) {
-            // Execute trade...
-        }
-    }
-});
-
-// Thread 3: Calculate indicators
-executorService.submit(() -> {
-    while (running) {
-        int endIndex = concurrentSeries.getEndIndex();
-        Num rsiValue = rsiIndicator.getValue(endIndex);
-        // Use indicator value...
-    }
-});
-```
+For a strategy that needs one market-data state, coordinate ingestion and evaluation at a completed-bar boundary, or evaluate against separately copied, stable bar data. `ConcurrentBarSeries` does not provide an atomic snapshot across indicator evaluations or multiple series.
 
 ### Serialization
 
