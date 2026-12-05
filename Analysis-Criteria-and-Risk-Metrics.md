@@ -9,6 +9,7 @@ Use analysis criteria after a strategy run to compare returns, risk, duration, f
 | Risk-adjusted return | `SharpeRatioCriterion`, `SortinoRatioCriterion` | Support `SamplingFrequency`, including trade-level sampling, `Annualization`, risk-free rates, grouping zones, cash-return policy, equity-curve mode, and open-position handling. |
 | Drawdown-adjusted return | `CalmarRatioCriterion`, `ReturnOverMaxDrawdownCriterion` | `CalmarRatioCriterion` annualizes return and divides by maximum drawdown. |
 | Distribution-aware return | `OmegaRatioCriterion` | Compares upside excess returns against downside shortfalls around a configurable threshold. |
+| Return consistency | `ProcessCapabilityCriterion` | Process capability (Cpk) of closed-position gross returns against a lower, or lower and upper, specification limit. Higher is better; an empty or zero-variance record scores zero. |
 | Trade duration | `PositionDurationCriterion` | Summarizes closed-position durations with `Statistics` such as mean/min/max. |
 | Stop-model quality | `RMultipleCriterion` | Computes profit divided by per-trade risk from a `PositionRiskModel`. |
 | Open exposure | `OpenPositionCostBasisCriterion`, `OpenPositionUnrealizedProfitCriterion` | Useful when evaluating records that can still have an open position. |
@@ -90,7 +91,7 @@ Num averageR = rMultiple.calculate(series, tradingRecord);
 
 ## Practical Workflow
 
-1. Pick the business question first: absolute return, downside risk, trade duration, open exposure, or stop-model quality.
+1. Pick the business question first: absolute return, downside risk, trade duration, open exposure, return consistency, or stop-model quality.
 2. Match equity-curve mode and open-position handling to the system being measured.
 3. Use `AnalysisWindow` for rolling dashboards, recent-regime checks, and moving-series records.
 4. Use the same `NumFactory` through the originating `BarSeries`; criteria return `Num` values from that factory.
