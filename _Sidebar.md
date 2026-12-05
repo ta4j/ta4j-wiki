@@ -46,6 +46,13 @@
 - [ta4j-cli Operator Guide](ta4j-cli-operator-guide.md)
 - [Transparent Indicator Acceleration](Indicator-Acceleration.md)
 
+## Perpetual Futures
+- [Overview](Perpetual-Futures.md)
+- [Quickstart](Perpetual-Futures-Quickstart.md)
+- [Backtesting](Perpetual-Futures-Backtesting.md)
+- [Live Trading](Perpetual-Futures-Live-Trading.md)
+- [Cookbook](Perpetual-Futures-Cookbook.md)
+
 ## Project & Community
 - [How to Contribute](https://github.com/ta4j/ta4j/blob/master/.github/CONTRIBUTING.md)
 - [Documentation Governance](Documentation-Governance.md)
