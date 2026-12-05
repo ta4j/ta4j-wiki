@@ -2,7 +2,7 @@
 
 Transparent acceleration lets an ordinary `BarSeriesManager` backtest batch eligible Monte Carlo price-forecast work onto a GPU **without changing your strategy, indicator, executor, or trading-record API**. `Indicator#getValue(int)` stays the scalar correctness oracle and `Indicator#stream()` is unchanged; the runtime decides internally whether a qualified backend is worth using.
 
-This page covers operators of ta4j applications that want GPU acceleration. For the `ta4j-cli` command-line tool that ships the acceleration providers, see the [ta4j-cli Operator Guide](ta4j-cli-operator-guide.md).
+This page covers operators of ta4j applications that want GPU acceleration. The standalone [`ta4j-cli`](https://github.com/ta4j/ta4j-cli) command-line tool is scalar and does not bundle providers; see the [ta4j-cli Operator Guide](ta4j-cli-operator-guide.md).
 
 ## How It Works
 
@@ -24,23 +24,34 @@ Only two production values are accepted: `off` and `auto`. There are no producti
 
 ## Enabling Acceleration
 
-The acceleration runtime boundary ships in `ta4j-core` with no native or platform dependency. The optional providers ship with `ta4j-cli`; add `ta4j-cli` (or its native classifier jar) to the application classpath alongside `ta4j-core`, then launch with:
+The acceleration runtime boundary ships in `ta4j-core` with no native or platform dependency. The optional providers ship in the `ta4j-acceleration` module of the ta4j repository, which depends only on `ta4j-core`. Add `ta4j-acceleration` (or its native classifier jar) to the application classpath alongside `ta4j-core` at the same ta4j version, then launch with:
 
 ```text
 -Dta4j.acceleration=auto
 ```
 
-The default `ta4j-cli` jar remains JVM-only. Native builds attach platform classifiers:
+The unclassified `ta4j-acceleration` jar contains provider classes only. Native classifier jars are built from a ta4j checkout; release and snapshot workflows do not publish them:
 
 ```bash
-./mvnw -pl ta4j-cli -am -Pmetal-macos-aarch64 package
-./mvnw -pl ta4j-cli -am -Pcuda-linux-x86_64 package
-./mvnw -pl ta4j-cli -am -Popencl-linux-x86_64 package
-./mvnw -pl ta4j-cli -am -Popencl-linux-aarch64 package
+./mvnw -pl ta4j-acceleration -am -Pmetal-macos-aarch64 install
+./mvnw -pl ta4j-acceleration -am -Pcuda-linux-x86_64 install
+./mvnw -pl ta4j-acceleration -am -Popencl-linux-x86_64 install
+./mvnw -pl ta4j-acceleration -am -Popencl-linux-aarch64 install
 ```
 
 ```powershell
-mvnw.cmd -pl ta4j-cli -am -Pcuda-windows-x86_64 package
+mvnw.cmd -pl ta4j-acceleration -am -Pcuda-windows-x86_64 install
+```
+
+Then depend on the matching classifier:
+
+```xml
+<dependency>
+    <groupId>org.ta4j</groupId>
+    <artifactId>ta4j-acceleration</artifactId>
+    <version>${ta4j.version}</version>
+    <classifier>metal-macos-aarch64</classifier>
+</dependency>
 ```
 
 Packaged libraries carry SHA-256 sidecars and are extracted atomically below `~/.ta4j/native/`. Absolute developer builds can be supplied with `ta4j.acceleration.metal.library`, `ta4j.acceleration.cuda.library`, or `ta4j.acceleration.opencl.library`. On a JVM that restricts native access, add `--enable-native-access=ALL-UNNAMED`.
@@ -110,7 +121,7 @@ Set logging for `org.ta4j.core.internal.acceleration.AccelerationRuntime` to `DE
 
 ## Rollback
 
-Use `-Dta4j.acceleration=off`, omit `ta4j-cli`, or use the JVM-only artifact for complete rollback.
+Use `-Dta4j.acceleration=off`, omit `ta4j-acceleration`, or use the unclassified JVM-only artifact for complete rollback.
 
 ## Qualification Status
 
@@ -120,7 +131,7 @@ Use `-Dta4j.acceleration=off`, omit `ta4j-cli`, or use the JVM-only artifact for
 
 ### Linux CUDA Qualification
 
-The shared CUDA implementation builds from `ta4j-cli/src/main/native/cuda/` for Windows and Linux x86_64. Linux must reuse operation ABI 1, RNG version 1, JNI payload ordering, status meanings, kernel source, golden fixtures, and the `1e-4` FP64 qualification tolerance. Do not change Windows or Metal golden fixtures while Linux hardware qualification is open. The `scripts/acceleration/linux-cuda-handoff.sh` helper prints the required preflight and validation commands.
+The shared CUDA implementation builds from `ta4j-acceleration/src/main/native/cuda/` for Windows and Linux x86_64. Linux must reuse operation ABI 1, RNG version 1, JNI payload ordering, status meanings, kernel source, golden fixtures, and the `1e-4` FP64 qualification tolerance. Do not change Windows or Metal golden fixtures while Linux hardware qualification is open. The `scripts/acceleration/linux-cuda-handoff.sh` helper prints the required preflight and validation commands.
 
 ## Related Pages
 

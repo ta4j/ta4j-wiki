@@ -41,7 +41,7 @@
 - [Analysis Criteria & Risk Metrics](Analysis-Criteria-and-Risk-Metrics.md)
 - [Walk-Forward Research](Walk-Forward-Research.md)
 - [Charting Quickstart](Charting-Quickstart.md)
-- [ta4j-cli & GPU Acceleration Operator Guide](ta4j-cli-operator-guide.md)
+- [ta4j-cli Operator Guide](ta4j-cli-operator-guide.md)
 - [Transparent Indicator Acceleration](Indicator-Acceleration.md)
 
 ## Project & Community

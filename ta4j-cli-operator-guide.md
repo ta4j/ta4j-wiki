@@ -1,6 +1,6 @@
 # ta4j-cli Operator Guide
 
-`ta4j-cli` is the command-line entry point for bounded ta4j workflows: strategy backtests, walk-forward evaluation, parameter sweeps, indicator and rule tests, forecast runs, and performance experiments. It is local-file-first and reuses ta4j execution, serialization, forecasting, reporting, and charting APIs instead of introducing a parallel runtime.
+[`ta4j-cli`](https://github.com/ta4j/ta4j-cli) is the standalone command-line entry point for bounded ta4j workflows: strategy backtests, walk-forward evaluation, parameter sweeps, indicator and rule tests, forecast runs, and performance experiments. It is local-file-first and reuses ta4j execution, serialization, forecasting, reporting, and charting APIs instead of introducing a parallel runtime.
 
 This guide covers operators and automation: installing, running, scripting, and troubleshooting the CLI. For GPU acceleration inside ordinary Java backtests, see [Transparent Indicator Acceleration](Indicator-Acceleration.md).
 
@@ -23,62 +23,71 @@ Root help exposes the `strategy`, `indicator`, `rule`, `forecast`, and `performa
 
 ## Installation
 
+`ta4j-cli` lives in its own repository with its own version and standalone POM; it is not a module of the ta4j reactor. Requirements: JDK 25, Git, and the included Maven Wrapper. Run commands from the `ta4j-cli` repository root.
+
 ```bash
-./mvnw -pl ta4j-cli -am package
+git clone https://github.com/ta4j/ta4j-cli.git
+cd ta4j-cli
+bash scripts/install-ta4j-prerequisites.sh
+./mvnw package
 ```
 
-Produces a runnable fat jar at `ta4j-cli/target/ta4j-cli-<version>-jar-with-dependencies.jar`. The default artifact is JVM-only; optional native classifier jars are built and configured as described in [Transparent Indicator Acceleration](Indicator-Acceleration.md#enabling-acceleration).
+The bootstrap installs the pinned `ta4j-core` and `ta4j-examples` snapshots from the immutable ta4j source revision in `.github/ta4j-source-ref`; it is unnecessary once those exact dependencies are installed or published. On Windows, run the bootstrap in Git Bash, then use `.\mvnw.cmd package` from PowerShell 7+.
+
+The executable is `target/ta4j-cli-1.0.0-SNAPSHOT-jar-with-dependencies.jar`. This is a JVM-only source build, not a tagged CLI release. See the [standalone README](https://github.com/ta4j/ta4j-cli#readme) for the tested upstream versions.
 
 ## Canonical Input
 
-The canonical MVP input is a local OHLCV file. CSV input should include a header row and these columns in order:
+The canonical input is a local OHLCV file. CSV input holds daily bars: a header row followed by rows with these columns in order:
 
-1. `date`
+1. `date` (`yyyy-MM-dd`)
 2. `open`
 3. `high`
 4. `low`
 5. `close`
 6. `volume`
 
-JSON input may use the existing ta4j example bar-series formats supported by `JsonFileBarSeriesDataSource`. Use `--data-file - --data-format csv` or `--data-file - --data-format json` to read bar data from stdin:
+JSON input (use it for intraday data) may use the existing ta4j example bar-series formats supported by `JsonFileBarSeriesDataSource`. Use `--data-file - --data-format csv` or `--data-file - --data-format json` to read bar data from stdin:
 
 ```bash
-cat bars.csv | ta4j-cli strategy backtest --data-file - --data-format csv \
-  --strategy 'SMA(7,21)' --reproducible --error-format json
+java -jar target/ta4j-cli-1.0.0-SNAPSHOT-jar-with-dependencies.jar strategy backtest --data-file - --data-format csv \
+  --strategy 'SMA(7,21)' --reproducible --error-format JSON < fixtures/AAPL-PT1D-20130102_20131231.csv
 ```
 
 ## Quick Start
 
+Run these Bash examples from the `ta4j-cli` repository root. All three read the bundled [daily AAPL fixture](https://github.com/ta4j/ta4j-cli/tree/main/fixtures) and write results under `target/`.
+
 ```bash
-java -jar ta4j-cli/target/ta4j-cli-*-jar-with-dependencies.jar \
+java -jar target/ta4j-cli-1.0.0-SNAPSHOT-jar-with-dependencies.jar \
   strategy backtest \
-  --data-file /absolute/path/AAPL-PT1D-20130102_20131231.csv \
+  --data-file fixtures/AAPL-PT1D-20130102_20131231.csv \
   --strategy 'SMA(7,21)' \
   --criteria NetProfit,ReturnOverMaxDrawdown \
   --position-sizing balance \
   --capital 10000 \
-  --output /tmp/backtest.json
+  --output target/backtest.json
 ```
 
 ```bash
-java -jar ta4j-cli/target/ta4j-cli-*-jar-with-dependencies.jar \
+java -jar target/ta4j-cli-1.0.0-SNAPSHOT-jar-with-dependencies.jar \
   strategy walk-forward \
-  --data-file /absolute/path/AAPL-PT1D-20130102_20131231.csv \
-  --strategy-json-file /absolute/path/exported-strategy.json \
+  --data-file fixtures/AAPL-PT1D-20130102_20131231.csv \
+  --strategy 'SMA(7,21)' \
   --criteria GrossReturn \
-  --output /tmp/walk-forward.json
+  --output target/walk-forward.json
 ```
 
 ```bash
-java -jar ta4j-cli/target/ta4j-cli-*-jar-with-dependencies.jar \
+java -jar target/ta4j-cli-1.0.0-SNAPSHOT-jar-with-dependencies.jar \
   forecast run \
-  --data-file /absolute/path/AAPL-PT1D-20130102_20131231.csv \
+  --data-file fixtures/AAPL-PT1D-20130102_20131231.csv \
   --state-model change-point \
   --target price \
   --horizon 5 \
   --samples 2000 \
   --quantiles 0.05,0.5,0.95 \
-  --output /tmp/price-forecast.json
+  --output target/price-forecast.json
 ```
 
 ## Input Conventions
@@ -94,13 +103,13 @@ java -jar ta4j-cli/target/ta4j-cli-*-jar-with-dependencies.jar \
 
 Every workflow response uses a versioned envelope with `schemaVersion`, `status`, `command`, and `result`. Volatile timestamps, resolved paths, artifacts, and timings live under `run`; add `--reproducible` to omit `run` and make identical executions byte-stable.
 
-- `performance compare` reports `status: "regression"` when the candidate exceeds `--max-regression-pct` or its checksums diverge, and exits non-zero so exit-code-based automation and CI can gate on the result while the comparison artifacts remain inspectable. All other commands exit non-zero only on failure.
-- Use `--error-format JSON` for structured error envelopes with usage, I/O, or software categories.
+- `performance compare` exits non-zero when the candidate exceeds `--max-regression-pct` or its checksums diverge. The envelope reports `status: "error"` and `result.status: "regression"`; comparison artifacts remain available for inspection.
+- Use `--error-format JSON` for machine-readable stderr. Check the process exit status before consuming output files: an existing result can belong to an earlier run, not the one just cancelled.
 - Invalid strategy/rule/indicator inputs fail fast with a descriptive error and a non-zero exit code; no empty result artifact is produced, and an all-invalid batch fails instead of emitting empty artifacts.
 
 ## GPU Acceleration
 
-`ta4j-cli` also owns the optional native providers used transparently by ordinary `BarSeriesManager` backtests. Launch with `-Dta4j.acceleration=auto` to allow provider discovery; omitting the property or setting `-Dta4j.acceleration=off` performs no discovery or native loading. See [Transparent Indicator Acceleration](Indicator-Acceleration.md) for classifiers, platform status, diagnostics, rollback, and benchmark evidence.
+`ta4j-cli` runs are scalar: it does not bundle an acceleration provider, and its dependencies, CI, and compatibility statement do not qualify CUDA, Metal, or OpenCL execution. Native providers are the optional `ta4j-acceleration` artifact built from the [ta4j repository](https://github.com/ta4j/ta4j) and used by ordinary `BarSeriesManager` backtests in Java applications. See [Transparent Indicator Acceleration](Indicator-Acceleration.md) for classifiers, platform status, diagnostics, rollback, and benchmark evidence.
 
 ## Troubleshooting
 
@@ -111,7 +120,7 @@ Every workflow response uses a versioned envelope with `schemaVersion`, `status`
 | Walk-forward and backtest disagree | Inconsistent execution flags or unstable-bar settings | [Quick Start](#quick-start) examples, `--execution-model`, `--position-sizing` |
 | Identical runs produce different JSON | Volatile `run` metadata included | Add `--reproducible` |
 | Performance gate never fails | `--max-regression-pct` missing, NaN, or negative | [Automation Contract](#automation-contract), `--max-regression-pct` |
-| Acceleration never engages | Provider jar missing or workload unsupported | [Transparent Indicator Acceleration](Indicator-Acceleration.md#troubleshooting) |
+| Acceleration never engages | CLI runs are scalar; in a Java application, provider jar missing or workload unsupported | [Transparent Indicator Acceleration](Indicator-Acceleration.md#troubleshooting) |
 
 ## Related Pages
 
