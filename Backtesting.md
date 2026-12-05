@@ -136,6 +136,12 @@ Choose the ranking style that matches the job:
 - `getTopStrategiesWeighted(...)` plus `WeightedCriterion.of(...)` when you want normalized weighted scoring across different metrics
 - `executeAndKeepTopK(...)` when the candidate set is so large that you want streaming top-K retention with one primary criterion instead of materializing every statement
 
+## Static Multi-Asset Portfolio Backtests
+
+Use the portfolio package when the unit of analysis is one static target-weight allocation over one or more asset series, including a one-asset cash-sleeve benchmark. `org.ta4j.core.portfolio` aligns asset-labeled `BarSeries` inputs, applies target weights and rebalance schedules, accounts for transaction costs and residual cash, and returns portfolio snapshots plus a value-series export.
+
+See [Static Portfolio Backtesting](Static-Portfolio-Backtesting.md) for the full workflow and API guide.
+
 ## When A Manual Loop Is The Right Tool
 
 Manual loops still matter, but for a narrower reason than before. Use them when execution itself is the thing you are modeling:
@@ -232,6 +238,7 @@ After you have a `TradingRecord`, render it with `ChartWorkflow` or inspect it w
 ## Avoid common pitfalls
 
 - **Look-ahead bias** - Ensure your indicator windows and any custom execution logic never peek past the current bar.
+- **Perpetual futures assumptions** - Model funding, leverage, quantity steps, and liquidation limits explicitly; see [Perpetual Futures Backtesting](Perpetual-Futures-Backtesting.md).
 - **Insufficient warm-up** - Set `strategy.setUnstableBars(n)` so signals do not fire before your indicators stabilize.
 - **Moving series** - If you use `setMaximumBarCount`, do not evaluate criteria against evicted bars.
 - **Execution assumptions** - Keep your `TradeExecutionModel`, fees, and borrowing costs aligned with what you are trying to simulate.

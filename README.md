@@ -41,6 +41,8 @@ The current wiki reflects ta4j's newer unified trading stack:
 - **[Live Trading](Live-trading.md)** - Event-driven live or paper flows with `BaseTradingRecord`
 - **[Usage Examples](Usage-examples.md)** - Runnable examples, including parity and bot loops
 - **[Serialization and Named Shorthand](Serialization-and-Named-Shorthand.md)** - Preview guide for ta4j PR #1507 strategy, rule, indicator, and criterion serialization
+- **[ta4j-cli Operator Guide](ta4j-cli-operator-guide.md)** - Backtest, forecast, and performance commands from the terminal, plus automation contracts
+- **[Transparent Indicator Acceleration](Indicator-Acceleration.md)** - Optional GPU acceleration for Monte Carlo forecast backtests with automatic scalar fallback
 - **[Execution Decision Matrix](Execution-Decision-Matrix.md)** - Choose execution and simulation path by workload
 - **[Migration and Version Compatibility](Migration-and-Version-Compatibility.md)** - Preferred APIs and incremental migration guidance
 - **[Release Notes](https://github.com/ta4j/ta4j/blob/master/CHANGELOG.md)** - Version-by-version changelog and migration notes
@@ -58,6 +60,7 @@ The current wiki reflects ta4j's newer unified trading stack:
 - **[Forecast State Estimation](Forecast-State-Estimation.md)** - Minimal lifecycle state, canonical, rough-volatility, and Bayesian regime moments, representation-bound schemas, and provenance-aware summaries
 - **[Forecast Projection Models](Forecast-Projection-Models.md)** - Analog neighbors, rolling conformal calibration, maturity guards, tuning, and failure behavior
 - **[Trading Strategies](Trading-strategies.md)** - Rules, strategies, unstable bars, and serialization
+- **[Static Portfolio Backtesting](Static-Portfolio-Backtesting.md)** - Multi-asset target-weight portfolio accounting, rebalances, costs, snapshots, and value-series export
 - **[Serialization and Named Shorthand](Serialization-and-Named-Shorthand.md)** - Preview guide for canonical JSON, compact strategy JSON v2, and named asset expressions
 - **[Charting](Charting.md)** - Visual overlays, trading-record rendering, and analysis charts
 
@@ -67,12 +70,14 @@ Use the canonical matrix for execution choices:
 
 - [Execution Decision Matrix](Execution-Decision-Matrix.md) for driver and simulation-path selection
 - [Backtesting](Backtesting.md) for implementation patterns once you choose a backtest path
+- [Static Portfolio Backtesting](Static-Portfolio-Backtesting.md) for deterministic multi-asset target-weight portfolio runs
 - [Live Trading](Live-trading.md) for fill-driven and event-driven live loops
 
 ## Where To Go Next
 
 - **[Analysis Criteria and Risk Metrics](Analysis-Criteria-and-Risk-Metrics.md)** - Rolling criteria, risk-adjusted return, open exposure, and risk-unit scoring
 - **[Walk-Forward Research](Walk-Forward-Research.md)** - Strategy walk-forward runs and generic prediction research workflows
+- **[Perpetual Futures](Perpetual-Futures.md)** - Funding, leveraged sizing, live recording, and inverse-contract recipes (requires ta4j 0.28.1 or later)
 
 ## Community
 

@@ -37,12 +37,22 @@
 
 ## Build Strategies
 - [Trading Strategies](Trading-strategies.md)
+- [Static Portfolio Backtesting](Static-Portfolio-Backtesting.md)
 - [Serialization Shorthand Preview](Serialization-and-Named-Shorthand.md)
 - [Stop Loss & Stop Gain Rules](Stop-Loss-and-Stop-Gain-Rules.md)
 - [Backtesting Realism Checklist](Backtesting-Realism-Checklist.md)
 - [Analysis Criteria & Risk Metrics](Analysis-Criteria-and-Risk-Metrics.md)
 - [Walk-Forward Research](Walk-Forward-Research.md)
 - [Charting Quickstart](Charting-Quickstart.md)
+- [ta4j-cli Operator Guide](ta4j-cli-operator-guide.md)
+- [Transparent Indicator Acceleration](Indicator-Acceleration.md)
+
+## Perpetual Futures
+- [Overview](Perpetual-Futures.md)
+- [Quickstart](Perpetual-Futures-Quickstart.md)
+- [Backtesting](Perpetual-Futures-Backtesting.md)
+- [Live Trading](Perpetual-Futures-Live-Trading.md)
+- [Cookbook](Perpetual-Futures-Cookbook.md)
 
 ## Project & Community
 - [How to Contribute](https://github.com/ta4j/ta4j/blob/master/.github/CONTRIBUTING.md)
