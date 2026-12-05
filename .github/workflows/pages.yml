@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+      - name: Test README sync script
+        run: bash tests/sync-readme-from-home.test.sh
       - name: Synchronize README from Home
         shell: bash
         run: |
