@@ -194,6 +194,44 @@ This is ideal for:
 - Running parameter grids with the `BacktestExecutor`.
 - Building UI pickers that let non-developers tune parameters safely.
 
+### Loading strategies from plugin jars (0.30.2+)
+
+An application can load named strategies, and the rules and indicators they use, from a jar on its own class loader and remove them again. ta4j only provides the hooks; signing, file watching and other policy stay in your application.
+
+List the jar's strategies with a `NamedStrategyProvider` in `META-INF/services/org.ta4j.core.strategy.named.NamedStrategyProvider`:
+
+```java
+public final class VwapExitStrategies implements NamedStrategyProvider {
+    @Override
+    public Collection<Class<? extends NamedStrategy>> namedStrategies() {
+        return List.of(VwapExitStrategy.class);
+    }
+}
+```
+
+Register the plugin under an owner token of your choice, and unregister it by the same token:
+
+```java
+URLClassLoader loader = new URLClassLoader(new URL[] { jar.toUri().toURL() }, appLoader);
+String owner = "vwap-exit@1.2.0";
+
+NamedStrategy.registerProviders(owner, loader);
+TypeResolver.register(owner, TypeResolver.definedBy(loader));
+
+Strategy strategy = NamedStrategy.fromLabel(series, "VwapExitStrategy_20_1.5");
+String json = strategy.toJson(); // plugin rules and indicators round-trip too
+
+// later, once no running strategy uses it
+NamedStrategy.unregisterAll(owner);
+TypeResolver.unregisterAll(owner);
+```
+
+- A newer owner may register a strategy under the same simple name as an older one, so two plugin versions can run side by side while the old one drains. Labels resolve to the newest registration; `unregisterAll` makes the older one current again.
+- A plugin can never take over a built-in name, or one registered without an owner.
+- Plugin `NamedRule`s work the same way with `NamedRule.registerImplementation(owner, type)` and `NamedRule.unregisterAll(owner)`.
+- `TypeResolver.definedBy(loader)` only resolves classes the plugin's loader defines itself. Plugin rules and indicators serialize by their binary name, for example `com.acme.VwapBandIndicator`. Keep plugin classes in a named package outside `org.ta4j.core`: resolvers never see simple or ta4j names, so they cannot shadow built-in types.
+- Register before constructing plugin strategies, and don't call `registerImplementation(type)` from a plugin class's static initializer: a registration without an owner outlives `unregisterAll` and keeps the class loader alive.
+
 ## Serializing strategies
 
 Use the `Strategy` convenience methods to persist and reload strategies:
