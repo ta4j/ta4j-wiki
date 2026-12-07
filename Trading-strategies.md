@@ -229,7 +229,7 @@ TypeResolver.unregisterAll(owner);
 - A newer owner may register a strategy under the same simple name as an older one, so two plugin versions can run side by side while the old one drains. Labels resolve to the newest registration; `unregisterAll` makes the older one current again.
 - A plugin can never take over a built-in name, or one registered without an owner.
 - Plugin `NamedRule`s work the same way with `NamedRule.registerImplementation(owner, type)` and `NamedRule.unregisterAll(owner)`.
-- `TypeResolver.definedBy(loader)` only resolves classes the plugin's loader defines itself. Plugin rules and indicators serialize by their binary name, for example `com.acme.VwapBandIndicator`.
+- `TypeResolver.definedBy(loader)` only resolves classes the plugin's loader defines itself. Plugin rules and indicators serialize by their binary name, for example `com.acme.VwapBandIndicator`. Keep plugin classes in a named package outside `org.ta4j.core`: resolvers never see simple or ta4j names, so they cannot shadow built-in types.
 - Register before constructing plugin strategies, and don't call `registerImplementation(type)` from a plugin class's static initializer: a registration without an owner outlives `unregisterAll` and keeps the class loader alive.
 
 ## Serializing strategies
