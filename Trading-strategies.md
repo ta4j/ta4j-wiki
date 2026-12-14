@@ -194,7 +194,7 @@ This is ideal for:
 - Running parameter grids with the `BacktestExecutor`.
 - Building UI pickers that let non-developers tune parameters safely.
 
-### Loading strategies from plugin jars (0.30.2+)
+### Loading strategies from plugin jars (0.31.2+)
 
 An application can load named strategies, and the rules and indicators they use, from a jar on its own class loader and remove them again. ta4j only provides the hooks; signing, file watching and other policy stay in your application.
 
