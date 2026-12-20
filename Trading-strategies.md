@@ -198,7 +198,7 @@ This is ideal for:
 
 An application can load named strategies, and the rules and indicators they use, from a jar on its own class loader and remove them again. ta4j only provides the hooks; signing, file watching and other policy stay in your application.
 
-List the jar's strategies with a `NamedStrategyProvider` in `META-INF/services/org.ta4j.core.strategy.named.NamedStrategyProvider`:
+List the jar's strategies with a `NamedStrategyProvider` in `META-INF/services/org.ta4j.core.strategy.named.NamedStrategyProvider`, and its named rules, if any, with a `NamedRuleProvider` in `META-INF/services/org.ta4j.core.rules.named.NamedRuleProvider`:
 
 ```java
 public final class VwapExitStrategies implements NamedStrategyProvider {
@@ -209,28 +209,26 @@ public final class VwapExitStrategies implements NamedStrategyProvider {
 }
 ```
 
-Register the plugin under an owner token of your choice, and unregister it by the same token:
+Register the plugin through its class loader, and close the returned handle to unload it:
 
 ```java
 URLClassLoader loader = new URLClassLoader(new URL[] { jar.toUri().toURL() }, appLoader);
-String owner = "vwap-exit@1.2.0";
-
-NamedStrategy.registerProviders(owner, loader);
-TypeResolver.register(owner, TypeResolver.definedBy(loader));
+PluginRegistration plugin = PluginRegistration.register(loader);
 
 Strategy strategy = NamedStrategy.fromLabel(series, "VwapExitStrategy_20_1.5");
 String json = strategy.toJson(); // plugin rules and indicators round-trip too
 
 // later, once no running strategy uses it
-NamedStrategy.unregisterAll(owner);
-TypeResolver.unregisterAll(owner);
+plugin.close();
+loader.close();
 ```
 
-- A newer owner may register a strategy under the same simple name as an older one, so two plugin versions can run side by side while the old one drains. Labels resolve to the newest registration; `unregisterAll` makes the older one current again.
-- A plugin can never take over a built-in name, or one registered without an owner.
-- Plugin `NamedRule`s work the same way with `NamedRule.registerImplementation(owner, type)` and `NamedRule.unregisterAll(owner)`.
-- `TypeResolver.definedBy(loader)` only resolves classes the plugin's loader defines itself. Plugin rules and indicators serialize by their binary name, for example `com.acme.VwapBandIndicator`. Keep plugin classes in a named package outside `org.ta4j.core`: resolvers never see simple or ta4j names, so they cannot shadow built-in types.
-- Register before constructing plugin strategies, and don't call `registerImplementation(type)` from a plugin class's static initializer: a registration without an owner outlives `unregisterAll` and keeps the class loader alive.
+- Registering a second version through its own loader lets both run side by side while the old one drains. Labels and descriptors resolve to the newest registration, so a strategy of the old version serialized during the drain reads back as the new one; closing the new handle makes the older one current again.
+- A plugin can never take over a built-in name, or one registered without an owner for a different class.
+- `close()` removes everything `register` added, including a registration the plugin's own classes made without an owner (for example from a constructor), so the class loader can be collected.
+- Only classes the plugin's loader defines itself are resolved. Plugin rules and indicators serialize by their binary name, for example `com.acme.VwapBandIndicator`. Keep plugin classes in a named package outside `org.ta4j.core`: simple and ta4j names never reach the plugin, so it cannot shadow built-in types.
+- A plugin class that is found but cannot be loaded, for example because a dependency jar is missing, fails with its `LinkageError` as the cause instead of an "unknown type" message.
+- For custom setups the building blocks stay public: `TypeResolver.register(owner, resolver)`, `NamedStrategy.registerProviders(owner, loader)`, `NamedRule.registerProviders(owner, loader)`, the `registerImplementation(owner, type)` methods and the matching `unregisterAll(owner)` calls. Owners are compared with `equals`, so use a distinct token per plugin version.
 
 ## Serializing strategies
 
