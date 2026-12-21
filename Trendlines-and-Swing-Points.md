@@ -9,7 +9,7 @@ forming-point API, and ETH/USD reference behavior, see
 ## What you get
 - **Fractal swing detectors**: window-based swing highs/lows with configurable symmetry and tolerance for flat tops/bottoms.
 - **ZigZag swing detectors**: OHLC-aware ATR/price-threshold reversals for adaptive swing confirmation without fixed lookahead windows.
-- **Swing markers**: `SwingPointMarkerIndicator` converts swing indexes into chart-friendly markers (values only on swing bars, `NaN` elsewhere).
+- **Swing markers**: `SwingPointMarkerIndicator` exposes confirmed swing indexes as chart-friendly markers (see [Showing swings on charts](#showing-swings-on-charts) for what its values contain).
 - **Trendlines**: `TrendLineSupportIndicator` / `TrendLineResistanceIndicator` that score every valid line in the lookback window and pick the best candidate with tunable weights and touch tolerance.
 - **Chart-ready metadata**: `getSwingPointIndexes()` and `getCurrentSegment()` expose anchors, slope/intercept, and scoring so you can debug or annotate charts.
 
@@ -24,7 +24,7 @@ HighPriceIndicator high = new HighPriceIndicator(series);
 RecentFractalSwingLowIndicator swingLows = new RecentFractalSwingLowIndicator(low, 5, 5, 0);
 RecentFractalSwingHighIndicator swingHighs = new RecentFractalSwingHighIndicator(high, 5, 5, 0);
 
-// Markers only where a swing is confirmed
+// Markers at the bars of confirmed swings
 SwingPointMarkerIndicator swingLowMarkers = new SwingPointMarkerIndicator(series, swingLows);
 SwingPointMarkerIndicator swingHighMarkers = new SwingPointMarkerIndicator(series, swingHighs);
 
@@ -109,7 +109,9 @@ for Elliott-specific composition.
 Both trendline swing sources are causal at the requested evaluation index: they use only bars available at that index, while the reported pivot can refer to the earlier bar where the confirmed extreme occurred.
 
 ### Showing swings on charts
-`SwingPointMarkerIndicator` outputs prices only at swing indexes (`NaN` elsewhere) so chart overlays become discrete markers instead of lines.
+Pass a `SwingPointMarkerIndicator` as an overlay to draw swings as discrete markers instead of a line. The bundled chart factory reads the confirmed pivot indexes from `getSwingPointIndexes()` and plots each marker at its pivot bar in retrospect.
+
+`getValue(i)` is causal and returns something else: the price only if the swing at `i` is already confirmed at bar `i`, otherwise `NaN`. A fractal needs at least one following bar and a ZigZag swing usually needs a later reversal, so those pivots stay `NaN`, also after their confirmation. Do not use `getValue(i)` to list swings. Use `getSwingPointIndexes()` for a finished series, and `getLatestSwingIndex(i)` with `getLatestSwingConfirmationIndex(i)` on the swing indicator in rules.
 
 ```java
 SwingPointMarkerIndicator swingLowMarkers = new SwingPointMarkerIndicator(series, swingLows);
