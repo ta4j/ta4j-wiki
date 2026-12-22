@@ -224,6 +224,8 @@ loader.close();
 ```
 
 - Registering a second version through its own loader lets both run side by side while the old one drains. Labels and descriptors resolve to the newest registration, so a strategy of the old version serialized during the drain reads back as the new one; closing the new handle makes the older one current again.
+- Only listed strategies and named rules get compact labels. A plugin class that registers itself without being listed is ignored, so list every named class you want to restore from a label.
+- If a provider fails or a name conflicts, `register` throws and none of the plugin becomes resolvable.
 - A plugin can never take over a built-in name, or one registered without an owner for a different class.
 - `close()` removes everything `register` added, including a registration the plugin's own classes made without an owner (for example from a constructor), so the class loader can be collected.
 - Only classes the plugin's loader defines itself are resolved. Plugin rules and indicators serialize by their binary name, for example `com.acme.VwapBandIndicator`. Keep plugin classes in a named package outside `org.ta4j.core`: simple and ta4j names never reach the plugin, so it cannot shadow built-in types.
