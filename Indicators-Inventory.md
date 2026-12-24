@@ -343,7 +343,7 @@ Obtain the correntropy weight through `filter.measurementWeight()` and the resid
 | `org.ta4j.core.indicators.pivotpoints` | **StandardReversalIndicator** | Reversal level from standard pivots. |
 | `org.ta4j.core.indicators.pivotpoints` | **DeMarkReversalIndicator** | DeMark reversal levels. |
 | `org.ta4j.core.indicators.pivotpoints` | **FibonacciReversalIndicator** | Fibonacci-based reversal levels from pivots. |
-| `org.ta4j.core.indicators` | **SwingPointMarkerIndicator** | Marks swing high/low points (e.g. for trend lines). |
+| `org.ta4j.core.indicators` | **SwingPointMarkerIndicator** | Chart markers for confirmed swing highs/lows; `getValue` marks only swings confirmed at their own bar. |
 
 **Short usage**  
 - **What it is:** Trend-line-based support/resistance and pivot-based (standard, DeMark, Fibonacci) levels.  
