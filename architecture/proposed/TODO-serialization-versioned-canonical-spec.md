@@ -19,7 +19,7 @@ additive: new versioned APIs coexist with existing JSON payloads, and legacy (ve
 Canonicalization guarantees deterministic output for persisted payloads and strategy identity comparisons.
 
 ## Background
-Ta4j already provides `StrategySerialization` and `RuleSerialization`, and CF consumes the JSON for persistence and
+Ta4j already provides `StrategySerialization` and `RuleSerialization`, and downstream applications consume the JSON for persistence and
 resumption. However:
 - The JSON is not versioned, so format changes across ta4j releases can break persisted payloads.
 - Output is not guaranteed canonical, so equivalent strategies can serialize differently (ordering, numeric
@@ -39,8 +39,7 @@ usable.
 - No removal of legacy payload support in this iteration.
 - No guarantee that v0 payloads are canonical; only v1+ are canonical.
 - No requirement to make every rule serializable; unsupported rules still throw.
-- No changes to CF-specific strategies (CF will treat CF strategy implementations as deprecated and use ta4j-native
-  strategies only).
+- No changes to application-specific strategy implementations.
 
 ## Definitions
 - **Descriptor**: `ComponentDescriptor` JSON describing a rule/indicator/strategy.

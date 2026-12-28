@@ -300,13 +300,13 @@ classpath — fully reproducible, no network access:
 > projecting a confirmation back to its pivot index is look-ahead information
 > and must never enter a fitness calculation.
 
-## What's next: Phase 3 (CF-455)
+## What's next: Phase 3
 
 The event-relationship program ships in phases. Phase 1 delivered event
 synchronization (ta4j PR #1602); Phase 2 delivered the lead/lag profile, DTW
 shape distance, and event-aware mutual information (ta4j PR #1603).
 
-Phase 3 (Linear **CF-455**, in Backlog) integrates all four lenses into
+Phase 3 integrates all four lenses into
 ta4j's unified **parameter research workflow** (`ParameterResearch`, from
 PR #1542), so the metrics become directly optimizable objectives:
 
@@ -320,4 +320,4 @@ Grid, genetic, and particle-swarm search become interchangeable search plans
 behind one public seam — switching algorithms is a one-line change — with
 seeded reproducibility, exact unique-evaluation budgets, and independent
 holdout/walk-forward validation of the training-selected top K. This page
-will grow a tuning guide when CF-455 lands.
+will grow a tuning guide when Phase 3 lands.
